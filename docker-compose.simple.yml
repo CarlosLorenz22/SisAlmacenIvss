@@ -1,0 +1,71 @@
+# ============================================
+# Docker Compose SIMPLIFICADO
+# Usa tu Oracle local existente en Windows
+# ============================================
+
+services:
+  # ============================================
+  # BACKEND - Laravel + PHP-FPM + Nginx
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.simple
+    container_name: almacen_backend
+    environment:
+      - APP_NAME=SistemaAlmacen
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_KEY=base64:vOj80JT0wZpsjofXYuW6pq8mUylDzDtcfaIeJiQh+4U=
+      - APP_URL=http://localhost:8000
+      # Conecta a Oracle en tu máquina Windows
+      - DB_CONNECTION=oracle
+      - DB_HOST=host.docker.internal
+      - DB_PORT=1521
+      - DB_DATABASE=carlosdev
+      - DB_USERNAME=ALMACEN
+      - DB_PASSWORD=1234567
+      - DB_CHARSET=AL32UTF8
+      # Session & Cookies
+      - SESSION_DRIVER=cookie
+      - SESSION_SECURE_COOKIE=false
+      - SESSION_SAME_SITE=lax
+      - SESSION_LIFETIME=120
+      # CORS
+      - SANCTUM_STATEFUL_DOMAINS=localhost,localhost:80,127.0.0.1
+      - CORS_ALLOWED_ORIGINS=http://localhost,http://localhost:80
+      - FRONTEND_URLS=http://localhost,http://localhost:80
+      # JWT
+      - JWT_EXPIRATION_MINUTES=10
+      - JWT_RENEWAL_MINUTES=10
+      - JWT_MAX_SESSION_MINUTES=20
+    ports:
+      - "8000:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - backend_storage:/var/www/html/storage
+    networks:
+      - almacen_network
+
+  # ============================================
+  # FRONTEND - React Build + Nginx
+  # ============================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: almacen_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - almacen_network
+
+volumes:
+  backend_storage:
+
+networks:
+  almacen_network:
+    driver: bridge

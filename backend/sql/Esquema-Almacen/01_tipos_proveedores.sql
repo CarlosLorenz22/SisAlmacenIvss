@@ -1,0 +1,17 @@
+-- =============================================
+-- TABLA: TIPOS_PROVEEDORES
+-- ESQUEMA: ALMACEN
+-- DESCRIPCIÓN: Tipos de proveedores del sistema
+-- =============================================
+
+CREATE TABLE ALMACEN.TIPOS_PROVEEDORES (
+    ID_TIPO_PROVEEDOR NUMBER(19) PRIMARY KEY,
+    NOMBRE_PROVEEDOR VARCHAR2(50),
+    STATUS CHAR(1) DEFAULT 'A',
+    FECHA_CREACION DATE DEFAULT SYSDATE,
+    FECHA_MODIFICACION DATE
+);
+
+-- Comentarios
+COMMENT ON TABLE ALMACEN.TIPOS_PROVEEDORES IS 'Catálogo de tipos de proveedores';
+COMMENT ON COLUMN ALMACEN.TIPOS_PROVEEDORES.STATUS IS 'A=Activo, I=Inactivo';

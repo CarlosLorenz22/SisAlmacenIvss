@@ -1,0 +1,88 @@
+# ============================================
+# Dockerfile SIMPLIFICADO para Laravel
+# Sin Oracle Instant Client (usa Oracle externo)
+# ============================================
+
+FROM php:8.2-fpm
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Instalar dependencias básicas
+RUN apt-get update && apt-get install -y \
+    nginx \
+    supervisor \
+    curl \
+    zip \
+    unzip \
+    git \
+    libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libzip-dev \
+    libonig-dev \
+    libicu-dev \
+    libxml2-dev \
+    libaio1t64 \
+    netcat-openbsd \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        gd \
+        pdo \
+        pdo_mysql \
+        mbstring \
+        zip \
+        bcmath \
+        intl \
+        opcache \
+        pcntl \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /lib/x86_64-linux-gnu/libaio.so.1t64 /lib/x86_64-linux-gnu/libaio.so.1
+
+# ============================================
+# Oracle Instant Client + OCI8
+# ============================================
+ENV LD_LIBRARY_PATH=/opt/oracle/instantclient_21_1
+ENV ORACLE_HOME=/opt/oracle/instantclient_21_1
+
+RUN mkdir -p /opt/oracle && cd /opt/oracle \
+    && curl -o instantclient-basic.zip https://download.oracle.com/otn_software/linux/instantclient/2110000/instantclient-basic-linux.x64-21.10.0.0.0dbru.zip \
+    && curl -o instantclient-sdk.zip https://download.oracle.com/otn_software/linux/instantclient/2110000/instantclient-sdk-linux.x64-21.10.0.0.0dbru.zip \
+    && unzip instantclient-basic.zip \
+    && unzip instantclient-sdk.zip \
+    && rm -f *.zip \
+    && mv instantclient_21_10 instantclient_21_1 \
+    && echo /opt/oracle/instantclient_21_1 > /etc/ld.so.conf.d/oracle.conf \
+    && ldconfig
+
+RUN echo 'instantclient,/opt/oracle/instantclient_21_1' | pecl install oci8-3.3.0 \
+    && docker-php-ext-enable oci8
+
+# Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Instalar dependencias
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --prefer-dist
+
+# Copiar código
+COPY . .
+RUN composer dump-autoload --optimize
+
+# Permisos
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 775 storage bootstrap/cache
+
+# Configuraciones
+COPY docker/nginx.conf /etc/nginx/sites-available/default
+COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 80
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]

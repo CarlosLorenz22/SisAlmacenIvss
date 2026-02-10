@@ -1,0 +1,45 @@
+# Dependencias
+node_modules/
+vendor/
+
+# Archivos de entorno
+.env
+.env.local
+.env.*.local
+.env.backup
+.env.production
+
+# Archivos de build
+dist/
+build/
+public/build/
+public/hot/
+
+# Archivos de caché
+.cache/
+*.cache
+.phpunit.cache/
+.phpunit.result.cache
+
+# Logs
+*.log
+logs/
+storage/logs/*.log
+
+# IDE y editores
+.idea/
+.vscode/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Otros
+*.key
+Homestead.json
+Homestead.yaml
+auth.json

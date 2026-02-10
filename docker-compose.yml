@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # ORACLE XE 21c - Base de Datos
+  # ============================================
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: almacen_oracle
+    environment:
+      ORACLE_PASSWORD: OraclePass123
+      APP_USER: almacen_user
+      APP_USER_PASSWORD: AlmacenPass123
+    ports:
+      - "1521:1521"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+      - ./backend/sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    networks:
+      - almacen_network
+
+  # ============================================
+  # BACKEND - Laravel + PHP-FPM + Nginx
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: almacen_backend
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_KEY=${APP_KEY:-base64:generated-key-here}
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=oracle
+      - DB_HOST=oracle
+      - DB_PORT=1521
+      - DB_DATABASE=XEPDB1
+      - DB_USERNAME=almacen_user
+      - DB_PASSWORD=AlmacenPass123
+      - DB_SERVICE_NAME=XEPDB1
+      - SESSION_DRIVER=cookie
+      - SESSION_SECURE_COOKIE=false
+      - SESSION_SAME_SITE=lax
+      - SANCTUM_STATEFUL_DOMAINS=localhost,localhost:80,localhost:5173,127.0.0.1,127.0.0.1:80
+      - CORS_ALLOWED_ORIGINS=http://localhost,http://localhost:80
+      - JWT_SECRET=${JWT_SECRET:-your-jwt-secret-key-here}
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./backend/storage:/var/www/html/storage
+      - ./backend/bootstrap/cache:/var/www/html/bootstrap/cache
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks:
+      - almacen_network
+
+  # ============================================
+  # FRONTEND - React Build + Nginx
+  # ============================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:8000
+    container_name: almacen_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - almacen_network
+
+volumes:
+  oracle_data:
+
+networks:
+  almacen_network:
+    driver: bridge

@@ -1,0 +1,57 @@
+-- Setup local SECURITY schema helpers for testing
+-- Creates stub encryption function and minimal tables used by procedures
+
+-- Crear esquema SECURITY si aplica (ajusta según tu motor/instancia)
+-- CREATE USER SECURITY IDENTIFIED BY security_password;
+-- GRANT CONNECT, RESOURCE TO SECURITY;
+
+-- Stub de paquete ENCRYPTION con función encrypt simple (solo para pruebas locales)
+CREATE OR REPLACE PACKAGE SECURITY.ENCRYPTION AS
+  FUNCTION encrypt(p_text IN VARCHAR2) RETURN VARCHAR2;
+END ENCRYPTION;
+/
+CREATE OR REPLACE PACKAGE BODY SECURITY.ENCRYPTION AS
+  FUNCTION encrypt(p_text IN VARCHAR2) RETURN VARCHAR2 IS
+  BEGIN
+    -- NO seguro, solo para entorno local de pruebas
+    RETURN 'ENC:' || p_text;
+  END encrypt;
+END ENCRYPTION;
+/
+
+-- Tabla SECURITY.USUARIOS mínima para pruebas (si decides usarla)
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE TABLE SECURITY.USUARIOS (
+    ID_USUARIO          VARCHAR2(255),
+    CEDULA              VARCHAR2(10),
+    CLAVE               VARCHAR2(1000),
+    ESTATUS             CHAR(1) DEFAULT ''A'',
+    TELEFONO            VARCHAR2(16),
+    EMAIL               VARCHAR2(100),
+    FECHA_CREACION      DATE,
+    FECHA_CADUCIDAD     DATE,
+    FECHA_ULTIMO_ACCESO DATE,
+    FECHA_MODIFICACION  DATE,
+    FK_APP_PERFIL       NUMBER(19)
+  )';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -955 THEN RAISE; END IF; END;
+/
+
+-- Tabla SECURITY.PERFILES_ALMACEN mínima para resolver el SELECT del procedimiento original
+BEGIN
+  EXECUTE IMMEDIATE 'CREATE TABLE SECURITY.PERFILES_ALMACEN (
+    PK_APP_PERFIL     NUMBER(19) PRIMARY KEY,
+    ABREVIATURA_APP   VARCHAR2(10),
+    ABREVIATURA       VARCHAR2(10)
+  )';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -955 THEN RAISE; END IF; END;
+/
+
+-- Datos de ejemplo de perfiles
+BEGIN
+  INSERT INTO SECURITY.PERFILES_ALMACEN (PK_APP_PERFIL, ABREVIATURA_APP, ABREVIATURA)
+  VALUES (1, 'ALM', 'ADMIN');
+  INSERT INTO SECURITY.PERFILES_ALMACEN (PK_APP_PERFIL, ABREVIATURA_APP, ABREVIATURA)
+  VALUES (2, 'ALM', 'ENC');
+EXCEPTION WHEN OTHERS THEN NULL; END;
+/
